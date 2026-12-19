@@ -1,0 +1,46 @@
+name: Publish Editorial Magazine & Ping IndexNow
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'site_full'
+      - uses: actions/deploy-pages@v4
+      - name: Ping IndexNow
+        run: |
+          sleep 10
+          python3 - << 'PY'
+          import json, urllib.request
+          payload = {
+              "host": "nguyenhaithttsapa-rgb.github.io",
+              "key": "9bb571da66bba1b53a329c85213c023c",
+              "keyLocation": "https://nguyenhaithttsapa-rgb.github.io/sinoscreen-aigc-review/9bb571da66bba1b53a329c85213c023c.txt",
+              "urlList": ["https://nguyenhaithttsapa-rgb.github.io/sinoscreen-aigc-review/", "https://nguyenhaithttsapa-rgb.github.io/sinoscreen-aigc-review/nova-xin-xing-s1-four-one-stage-review/", "https://nguyenhaithttsapa-rgb.github.io/sinoscreen-aigc-review/jue-dui-feng-mang-shen-xia-wildfire-review/", "https://nguyenhaithttsapa-rgb.github.io/sinoscreen-aigc-review/about/"]
+          }
+          data = json.dumps(payload).encode("utf-8")
+          for ep in ["https://api.indexnow.org/indexnow", "https://www.bing.com/indexnow", "https://yandex.com/indexnow"]:
+              try:
+                  req = urllib.request.Request(ep, data=data, headers={"Content-Type": "application/json; charset=utf-8"}, method="POST")
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      print("IndexNow", ep, "->", r.status)
+              except Exception as ex:
+                  print("IndexNow warning", ep, "->", ex)
+          PY
